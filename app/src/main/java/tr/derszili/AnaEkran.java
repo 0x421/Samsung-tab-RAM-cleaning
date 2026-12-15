@@ -7,12 +7,13 @@ import android.app.DatePickerDialog;
 import android.app.NotificationManager;
 import android.app.TimePickerDialog;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
@@ -43,8 +44,14 @@ public class AnaEkran extends Activity {
     private static final int[] DAKIKA_SECENEK = {0, 1, 2, 3, 5, 10, 15};
     private static final int EN_GENIS = 560;
 
-    private final Handler isci = new Handler(Looper.getMainLooper());
-    private final Runnable dakikaBasi = this::dakikaGecti;
+    /** Ekran açıkken kalan süreyi her dakika başında ve saat değişince yeniler; gün değişmişse tabloyu da. */
+    private final BroadcastReceiver dakikaBasi = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (LocalDate.now().equals(cizilenGun)) siradakiniCiz();
+            else ciz();
+        }
+    };
     private LocalDate cizilenGun;
     private Program program;
 
@@ -83,25 +90,16 @@ public class AnaEkran extends Activity {
         program = Kayit.oku(this);
         Zamanlayici.kur(this);
         ciz();
-        dakikaBasiniBekle();
+        IntentFilter saat = new IntentFilter(Intent.ACTION_TIME_TICK);
+        saat.addAction(Intent.ACTION_TIME_CHANGED);
+        saat.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+        registerReceiver(dakikaBasi, saat);
     }
 
     @Override
     protected void onPause() {
-        isci.removeCallbacks(dakikaBasi);
+        unregisterReceiver(dakikaBasi);
         super.onPause();
-    }
-
-    /** Ekran açıkken kalan süre her dakika başında yenilenir; gün değişmişse tablo da. */
-    private void dakikaGecti() {
-        if (LocalDate.now().equals(cizilenGun)) siradakiniCiz();
-        else ciz();
-        dakikaBasiniBekle();
-    }
-
-    private void dakikaBasiniBekle() {
-        isci.removeCallbacks(dakikaBasi);
-        isci.postDelayed(dakikaBasi, 60_000L - System.currentTimeMillis() % 60_000L + 50);
     }
 
     @Override
