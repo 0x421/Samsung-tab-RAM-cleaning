@@ -8,37 +8,70 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  derle:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.14.3"
-
       - name: Denetle ve derle
         run: |
           gradle lintRelease assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk DersZili.apk
-
       - name: APK bilgisi
         run: |
           ARAC=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$ARAC/apksigner" verify --verbose --print-certs DersZili.apk
           "$ARAC/aapt2" dump badging DersZili.apk
           sha256sum DersZili.apk
-
-      - name: Lint raporu
-        if: always()
-        run: cat app/build/reports/lint-results-release.txt || true
-
       - uses: actions/upload-artifact@v4
         with:
           name: DersZili
           path: DersZili.apk
+
+  dene:
+    needs: derle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DersZili
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Sanal telefonda dene
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash sinama/telefon.sh DersZili.apk
+
+  yayinla:
+    needs: dene
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DersZili
+      - name: Sürüm sayfasına yükle (telefondan indirmek için)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view ders-zili-apk >/dev/null 2>&1 || gh release create ders-zili-apk \
+            --target "$GITHUB_SHA" --latest=false --title "Ders Zili" \
+            --notes "Dersten 1 dakika önce uyaran uygulama. DersZili.apk dosyasını indirip açın."
+          gh release upload ders-zili-apk DersZili.apk --clobber
