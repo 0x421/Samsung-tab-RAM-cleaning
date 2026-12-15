@@ -11,6 +11,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
@@ -41,6 +43,9 @@ public class AnaEkran extends Activity {
     private static final int[] DAKIKA_SECENEK = {0, 1, 2, 3, 5, 10, 15};
     private static final int EN_GENIS = 560;
 
+    private final Handler isci = new Handler(Looper.getMainLooper());
+    private final Runnable dakikaBasi = this::dakikaGecti;
+    private LocalDate cizilenGun;
     private Program program;
 
     @Override
@@ -78,6 +83,25 @@ public class AnaEkran extends Activity {
         program = Kayit.oku(this);
         Zamanlayici.kur(this);
         ciz();
+        dakikaBasiniBekle();
+    }
+
+    @Override
+    protected void onPause() {
+        isci.removeCallbacks(dakikaBasi);
+        super.onPause();
+    }
+
+    /** Ekran açıkken kalan süre her dakika başında yenilenir; gün değişmişse tablo da. */
+    private void dakikaGecti() {
+        if (LocalDate.now().equals(cizilenGun)) siradakiniCiz();
+        else ciz();
+        dakikaBasiniBekle();
+    }
+
+    private void dakikaBasiniBekle() {
+        isci.removeCallbacks(dakikaBasi);
+        isci.postDelayed(dakikaBasi, 60_000L - System.currentTimeMillis() % 60_000L + 50);
     }
 
     @Override
@@ -93,6 +117,7 @@ public class AnaEkran extends Activity {
     }
 
     private void ciz() {
+        cizilenGun = LocalDate.now();
         siradakiniCiz();
         izinUyarilariniCiz();
         tabloyuCiz();
@@ -135,11 +160,13 @@ public class AnaEkran extends Activity {
         TextView etiket = findViewById(R.id.siradaki_etiket);
         TextView zaman = findViewById(R.id.siradaki_zaman);
         TextView ders = findViewById(R.id.siradaki_ders);
+        TextView kalan = findViewById(R.id.siradaki_kalan);
 
         if (u == null) {
             etiket.setText(suskun ? "Siz açana kadar" : "Programda");
             zaman.setText(suskun ? "Sessiz" : "Ders yok");
             ders.setText("");
+            kalan.setText("");
             return;
         }
         String gun = gunAdi(u.dersZamani.toLocalDate(), simdi.toLocalDate());
@@ -147,6 +174,7 @@ public class AnaEkran extends Activity {
         etiket.setText(suskun ? "Susturuldu · " + gun : kapali ? "Uyarı kapalı · " + gun : gun);
         zaman.setText(saat(u.dersZamani));
         ders.setText(u.ad + " · " + u.dersNo + ". ders");
+        kalan.setText(Program.kalan(simdi, u.dersZamani));
     }
 
     private static String gunAdi(LocalDate gun, LocalDate bugun) {

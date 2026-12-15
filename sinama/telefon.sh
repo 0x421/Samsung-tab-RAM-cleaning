@@ -23,11 +23,13 @@ saat_kur 122109002026.00
 adb shell am start -W -n $P/.AnaEkran | grep -E "Status|TotalTime"; sleep 4
 S=$(siradaki); echo "$S"; bak "pazartesi uyarı yok" '[[ "$S" == *"2026-12-22 07:57:00"* ]]'
 
-echo "== Salı 11:40, 360dp telefon: ekran, susturma, dakika seçimi"
-adb shell wm size 1080x2340; adb shell wm density 480
+echo "== Salı 11:40, 393dp telefon: ekran, susturma, dakika seçimi"
+adb shell wm size 1080x2400; adb shell wm density 440
 saat_kur 121511402026.00
 adb shell am force-stop $P; adb shell am start -W -n $P/.AnaEkran >/dev/null; sleep 4
 Y=$(yazilar); echo "$Y"; bak "sıradaki ders 12:03 8A MAT" '[[ "$Y" == *"| 12:03 |"* && "$Y" == *"8A MAT · 7. ders"* ]]'
+bak "kalan süre 23 dakika" '[[ "$Y" == *"| 23 dakika kaldı |"* ]]'
+saat_kur 121511412026.58; sleep 4; Y=$(yazilar); echo "$Y" | sed -n 2,6p; bak "kalan süre kendiliğinden yenilendi" '[[ "$Y" == *"| 21 dakika kaldı |"* ]]'
 ust() { echo "$Y" | grep "| $1" | head -1 | sed -E 's/^\[[0-9]+,([0-9]+)\].*/\1/'; }
 bak "tabloda saat ile ders aynı hizada" '[ -n "$(ust "07:58")" ] && [ "$(ust "07:58")" = "$(ust "5A&#10;MAT | Salı 1")" ]'
 dokun "Sustur"; dokun "Yalnızca bugün"; S=$(siradaki); echo "$S"; bak "bugün susturuldu" '[[ "$S" == *"2026-12-16 07:57:00"* ]]'

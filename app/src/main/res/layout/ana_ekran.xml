@@ -30,6 +30,11 @@
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:textColor="@color/yazi" android:textSize="20sp" />
 
+            <TextView android:id="@+id/siradaki_kalan"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/vurgu" android:textSize="17sp" />
+
             <LinearLayout android:id="@+id/tablo"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="32dp" android:orientation="vertical" />

@@ -1,7 +1,9 @@
 package tr.derszili;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 /** Haftalık ders programı ve sıradaki uyarının hesabı. Android'e bağlı değildir, tek başına sınanabilir. */
 public final class Program {
@@ -66,6 +68,19 @@ public final class Program {
     /** Uyarı ayarlarından bağımsız olarak zili henüz çalmamış ilk ders. */
     public Uyari siradakiDers(LocalDateTime simdi) {
         return ilk(simdi, 0);
+    }
+
+    /** Zile kalan süre, telefonun saatiyle uyumlu olsun diye saniyeler atılarak hesaplanır. */
+    public static String kalan(LocalDateTime simdi, LocalDateTime zil) {
+        long dk = Duration.between(simdi.truncatedTo(ChronoUnit.MINUTES), zil).toMinutes();
+        long gun = dk / 1440;
+        long saat = dk % 1440 / 60;
+        long dakika = dk % 60;
+        String y;
+        if (gun > 0) y = gun + " gün" + (saat > 0 ? " " + saat + " saat" : "");
+        else if (saat > 0) y = saat + " saat" + (dakika > 0 ? " " + dakika + " dakika" : "");
+        else y = dakika + " dakika";
+        return y + " kaldı";
     }
 
     /** Zile göre "kayma" dakika ötedeki anı simdi'den sonra olan ilk ders. */
