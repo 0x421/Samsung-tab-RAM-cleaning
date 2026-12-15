@@ -3,108 +3,61 @@
     android:id="@+id/kok"
     android:layout_width="match_parent" android:layout_height="match_parent">
 
-    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+    <ScrollView
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fillViewport="true">
 
-        <LinearLayout
+        <LinearLayout android:id="@+id/icerik"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:padding="16dp">
-
-            <TextView
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:text="@string/uygulama_adi" android:textColor="@color/yazi"
-                android:textSize="26sp" android:textStyle="bold" />
+            android:orientation="vertical" android:paddingStart="24dp" android:paddingTop="16dp"
+            android:paddingEnd="24dp" android:paddingBottom="8dp">
 
             <LinearLayout android:id="@+id/izinler"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
-            <LinearLayout
+            <TextView android:id="@+id/siradaki_etiket"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:background="@drawable/kart"
-                android:orientation="vertical" android:padding="20dp">
+                android:layout_marginTop="16dp"
+                android:textColor="@color/yazi_soluk" android:textSize="17sp" />
 
-                <TextView android:id="@+id/siradaki_etiket"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:textColor="@color/yazi_soluk" android:textSize="15sp" />
-
-                <TextView android:id="@+id/siradaki_zaman"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/vurgu" android:textSize="32sp" android:textStyle="bold" />
-
-                <TextView android:id="@+id/siradaki_ders"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/yazi" android:textSize="17sp" />
-
-                <Button android:id="@+id/sustur"
-                    android:layout_width="match_parent" android:layout_height="48dp"
-                    android:layout_marginTop="16dp"
-                    android:background="@drawable/dugme" android:stateListAnimator="@null"
-                    android:textAllCaps="false" android:textColor="@color/vurgu_ustu" android:textSize="16sp" />
-            </LinearLayout>
-
-            <TextView
+            <TextView android:id="@+id/siradaki_zaman"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="24dp" android:text="Haftalık program"
-                android:textColor="@color/yazi" android:textSize="19sp" android:textStyle="bold" />
+                android:fontFamily="sans-serif-light"
+                android:textColor="@color/yazi" android:textSize="68sp" />
 
-            <TextView
+            <TextView android:id="@+id/siradaki_ders"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Boş saatlerde uyarı gelmez. Değiştirmek için derse ya da saate dokunun."
-                android:textColor="@color/yazi_soluk" android:textSize="14sp" />
+                android:textColor="@color/yazi" android:textSize="20sp" />
 
             <LinearLayout android:id="@+id/tablo"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:orientation="vertical" />
+                android:layout_marginTop="32dp" android:orientation="vertical" />
+
+            <TextView
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Değiştirmek için derse ya da saate dokunun"
+                android:textColor="@color/yazi_soluk" android:textSize="13sp" />
+
+            <Space
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+                android:minHeight="16dp" />
 
             <LinearLayout
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="20dp" android:background="@drawable/kart"
-                android:orientation="vertical" android:paddingStart="20dp" android:paddingTop="8dp"
-                android:paddingEnd="12dp" android:paddingBottom="8dp">
+                android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="match_parent" android:layout_height="56dp"
-                    android:gravity="center_vertical" android:orientation="horizontal">
+                <Button android:id="@+id/dakika" style="@style/AltDugme"
+                    android:gravity="start|center_vertical" />
 
-                    <TextView
-                        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                        android:text="Zilden ne kadar önce" android:textColor="@color/yazi" android:textSize="16sp" />
+                <Button android:id="@+id/ses" style="@style/AltDugme" />
 
-                    <Button android:id="@+id/azalt" style="@android:style/Widget.Material.Button.Borderless"
-                        android:layout_width="48dp" android:layout_height="48dp"
-                        android:contentDescription="Azalt" android:text="−"
-                        android:textColor="@color/vurgu" android:textSize="24sp" />
+                <Button android:id="@+id/sustur" style="@style/AltDugme" />
 
-                    <TextView android:id="@+id/dakika"
-                        android:layout_width="56dp" android:layout_height="wrap_content"
-                        android:gravity="center" android:textColor="@color/yazi"
-                        android:textSize="17sp" android:textStyle="bold" />
-
-                    <Button android:id="@+id/artir" style="@android:style/Widget.Material.Button.Borderless"
-                        android:layout_width="48dp" android:layout_height="48dp"
-                        android:contentDescription="Artır" android:text="+"
-                        android:textColor="@color/vurgu" android:textSize="24sp" />
-                </LinearLayout>
-
-                <Switch android:id="@+id/ses"
-                    android:layout_width="match_parent" android:layout_height="56dp"
-                    android:text="Bildirim sesi" android:textColor="@color/yazi" android:textSize="16sp" />
-
-                <TextView
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:text="Telefon sessizdeyken ses çıkmaz, yalnızca titrer."
-                    android:textColor="@color/yazi_soluk" android:textSize="14sp" />
+                <Button android:id="@+id/dene" style="@style/AltDugme"
+                    android:gravity="end|center_vertical" android:text="Dene" />
             </LinearLayout>
-
-            <Button android:id="@+id/dene" style="@android:style/Widget.Material.Button.Borderless"
-                android:layout_width="match_parent" android:layout_height="56dp"
-                android:layout_marginTop="8dp"
-                android:text="Uyarıyı dene (10 saniye sonra)" android:textAllCaps="false"
-                android:textColor="@color/vurgu" android:textSize="16sp" />
         </LinearLayout>
     </ScrollView>
 </FrameLayout>

@@ -14,14 +14,16 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -35,6 +37,9 @@ public class AnaEkran extends Activity {
     private static final String[] GUN_KISA = {"Pzt", "Sal", "Çar", "Per", "Cum"};
     private static final String[] GUN_UZUN = {"Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"};
 
+    private static final int[] ONCE_SECENEK = {1, 2, 3, 5, 10, 15};
+    private static final int EN_GENIS = 560;
+
     private Program program;
 
     @Override
@@ -44,16 +49,18 @@ public class AnaEkran extends Activity {
         kenarBosluklari(findViewById(R.id.kok));
         Bildirim.kanallariKur(this);
 
-        findViewById(R.id.azalt).setOnClickListener(v -> dakikaDegistir(-1));
-        findViewById(R.id.artir).setOnClickListener(v -> dakikaDegistir(1));
+        findViewById(R.id.dakika).setOnClickListener(v -> dakikaSec());
         findViewById(R.id.sustur).setOnClickListener(v -> susturTiklandi());
+        findViewById(R.id.ses).setOnClickListener(v -> {
+            boolean acik = !Kayit.sesAcik(this);
+            Kayit.sesYaz(this, acik);
+            altSatiriCiz();
+            bilgi(acik ? "Bildirim sesi ve titreşim" : "Yalnızca titreşim");
+        });
         findViewById(R.id.dene).setOnClickListener(v -> {
             Zamanlayici.denemeKur(this, 10);
-            Toast.makeText(this, "10 saniye sonra uyaracak. Ekranı kapatıp bekleyin.", Toast.LENGTH_LONG).show();
+            bilgi("10 saniye sonra uyaracak. Ekranı kapatıp bekleyin.");
         });
-        Switch ses = findViewById(R.id.ses);
-        ses.setChecked(Kayit.sesAcik(this));
-        ses.setOnCheckedChangeListener((d, acik) -> Kayit.sesYaz(this, acik));
 
         if (Build.VERSION.SDK_INT >= 33 && !Kayit.izinSoruldu(this)) {
             Kayit.izinSorulduYaz(this);
@@ -85,10 +92,23 @@ public class AnaEkran extends Activity {
         siradakiniCiz();
         izinUyarilariniCiz();
         tabloyuCiz();
-        ((TextView) findViewById(R.id.dakika)).setText(program.dakikaOnce + " dk");
+        altSatiriCiz();
     }
 
-    // ---- Sıradaki uyarı ----
+    private void altSatiriCiz() {
+        boolean suskun = program.suskunMu(LocalDate.now());
+        ((TextView) findViewById(R.id.dakika)).setText(program.dakikaOnce + " dk önce");
+        ((TextView) findViewById(R.id.ses)).setText(Kayit.sesAcik(this) ? "Sesli" : "Titreşim");
+        TextView sustur = findViewById(R.id.sustur);
+        sustur.setText(suskun ? "Aç" : "Sustur");
+        sustur.setTextColor(getColor(suskun ? R.color.vurgu : R.color.yazi_soluk));
+    }
+
+    private void bilgi(String yazi) {
+        Toast.makeText(this, yazi, Toast.LENGTH_LONG).show();
+    }
+
+    // ---- Sıradaki ders ----
 
     private void siradakiniCiz() {
         LocalDateTime simdi = LocalDateTime.now();
@@ -97,18 +117,17 @@ public class AnaEkran extends Activity {
         TextView etiket = findViewById(R.id.siradaki_etiket);
         TextView zaman = findViewById(R.id.siradaki_zaman);
         TextView ders = findViewById(R.id.siradaki_ders);
-        Button sustur = findViewById(R.id.sustur);
 
-        etiket.setText(suskun ? "Susturuldu · sıradaki uyarı" : "Sıradaki uyarı");
-        sustur.setText(suskun ? "Uyarıları aç" : "Sustur (tatil, izin)");
         if (u == null) {
-            zaman.setText(suskun ? "Siz açana kadar kapalı" : "Ders yok");
-            ders.setVisibility(View.GONE);
+            etiket.setText(suskun ? "Siz açana kadar" : "Programda");
+            zaman.setText(suskun ? "Sessiz" : "Ders yok");
+            ders.setText("");
             return;
         }
-        zaman.setText(gunAdi(u.uyariZamani.toLocalDate(), simdi.toLocalDate()) + " " + saat(u.uyariZamani));
-        ders.setVisibility(View.VISIBLE);
-        ders.setText(u.ad + " · " + u.dersNo + ". ders · zil " + saat(u.dersZamani));
+        String gun = gunAdi(u.dersZamani.toLocalDate(), simdi.toLocalDate());
+        etiket.setText(suskun ? "Susturuldu · " + gun : gun);
+        zaman.setText(saat(u.dersZamani));
+        ders.setText(u.ad + " · " + u.dersNo + ". ders");
     }
 
     private static String gunAdi(LocalDate gun, LocalDate bugun) {
@@ -162,48 +181,56 @@ public class AnaEkran extends Activity {
         int bugun = LocalDate.now().getDayOfWeek().getValue() - 1;
 
         LinearLayout baslik = new LinearLayout(this);
-        baslik.addView(hucre("", false, false, null), olcu());
+        baslik.addView(hucre("", R.color.yazi_soluk, null), olcu(32));
         for (int g = 0; g < Program.GUN; g++) {
-            TextView t = hucre(GUN_KISA[g], false, false, null);
-            t.setTypeface(null, android.graphics.Typeface.BOLD);
-            t.setTextColor(getColor(g == bugun ? R.color.vurgu : R.color.yazi_soluk));
-            baslik.addView(t, olcu());
+            baslik.addView(hucre(GUN_KISA[g], g == bugun ? R.color.vurgu : R.color.yazi_soluk, null), olcu(32));
         }
         tablo.addView(baslik);
 
         for (int s = 0; s < Program.SAAT; s++) {
             final int sira = s;
             LinearLayout satir = new LinearLayout(this);
-            TextView saat = hucre((s + 1) + ".\n" + dakikaYazi(program.zil[s]), false, false, v -> zilSec(sira));
-            saat.setTextColor(getColor(R.color.yazi_soluk));
-            saat.setContentDescription((s + 1) + ". ders zili " + dakikaYazi(program.zil[s]) + ", değiştir");
-            satir.addView(saat, olcu());
+            TextView zil = hucre(dakikaYazi(program.zil[s]), R.color.yazi_soluk, v -> zilSec(sira));
+            zil.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            zil.setContentDescription((s + 1) + ". ders zili " + dakikaYazi(program.zil[s]) + ", değiştir");
+            satir.addView(zil, olcu(48));
             for (int g = 0; g < Program.GUN; g++) {
                 final int gun = g;
                 String ad = program.ders[g][s].trim();
-                TextView t = hucre(ad.replaceFirst("\\s+", "\n"), true, !ad.isEmpty(), v -> dersDuzenle(gun, sira));
+                int renk = ad.isEmpty() ? R.color.silik : g == bugun ? R.color.vurgu : R.color.yazi;
+                TextView t = hucre(ad.isEmpty() ? "–" : ikiSatir(ad), renk, v -> dersDuzenle(gun, sira));
                 t.setContentDescription(GUN_UZUN[g] + " " + (s + 1) + ". ders, " + (ad.isEmpty() ? "boş" : ad));
-                satir.addView(t, olcu());
+                satir.addView(t, olcu(48));
             }
             tablo.addView(satir);
         }
     }
 
-    private LinearLayout.LayoutParams olcu() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
-        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-        return lp;
+    /** "8A MAT" → üstte sınıf, altında küçük harflerle ders. */
+    private static CharSequence ikiSatir(String ad) {
+        SpannableString y = new SpannableString(ad.replaceFirst("\\s+", "\n"));
+        int alt = y.toString().indexOf('\n');
+        if (alt >= 0) y.setSpan(new RelativeSizeSpan(0.8f), alt, y.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return y;
     }
 
-    private TextView hucre(String yazi, boolean kutu, boolean dolu, View.OnClickListener tik) {
+    private LinearLayout.LayoutParams olcu(int boy) {
+        return new LinearLayout.LayoutParams(0, dp(boy), 1f);
+    }
+
+    private TextView hucre(CharSequence yazi, int renk, View.OnClickListener tik) {
         TextView t = new TextView(this);
         t.setText(yazi);
         t.setGravity(Gravity.CENTER);
-        t.setTextSize(13);
+        t.setTextSize(15);
         t.setMaxLines(2);
-        t.setTextColor(getColor(R.color.yazi));
-        if (kutu) t.setBackgroundResource(dolu ? R.drawable.hucre_dolu : R.drawable.hucre_bos);
-        if (tik != null) t.setOnClickListener(tik);
+        t.setTextColor(getColor(renk));
+        if (tik != null) {
+            TypedValue dalga = new TypedValue();
+            getTheme().resolveAttribute(android.R.attr.selectableItemBackground, dalga, true);
+            t.setBackgroundResource(dalga.resourceId);
+            t.setOnClickListener(tik);
+        }
         return t;
     }
 
@@ -244,11 +271,22 @@ public class AnaEkran extends Activity {
         return String.format(Locale.ROOT, "%02d:%02d", dk / 60, dk % 60);
     }
 
-    private void dakikaDegistir(int fark) {
-        int yeni = program.dakikaOnce + fark;
-        if (yeni < Program.EN_AZ_ONCE || yeni > Program.EN_COK_ONCE) return;
-        program.dakikaOnce = yeni;
-        kaydet();
+    private void dakikaSec() {
+        String[] yazilar = new String[ONCE_SECENEK.length];
+        int secili = -1;
+        for (int i = 0; i < ONCE_SECENEK.length; i++) {
+            yazilar[i] = ONCE_SECENEK[i] + " dakika önce";
+            if (ONCE_SECENEK[i] == program.dakikaOnce) secili = i;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Zilden ne kadar önce?")
+                .setSingleChoiceItems(yazilar, secili, (d, hangi) -> {
+                    program.dakikaOnce = ONCE_SECENEK[hangi];
+                    kaydet();
+                    d.dismiss();
+                })
+                .setNegativeButton("Vazgeç", null)
+                .show();
     }
 
     // ---- Eksik izinler ----
@@ -260,28 +298,28 @@ public class AnaEkran extends Activity {
         Uri paket = Uri.parse("package:" + getPackageName());
 
         if (!nm.areNotificationsEnabled()) {
-            izinSatiri(kutu, "Bildirimler kapalı. Açmazsanız uyarı görünmez.",
+            izinSatiri(kutu, "Bildirimler kapalı, uyarı görünmez. Açın ›",
                     new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
         }
         if (Build.VERSION.SDK_INT >= 31 && !Zamanlayici.tamZamanliMi(this)) {
-            izinSatiri(kutu, "Alarm izni kapalı. Uyarı gecikebilir.",
+            izinSatiri(kutu, "Alarm izni kapalı, uyarı gecikebilir. Açın ›",
                     new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, paket));
         }
         if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent()) {
-            izinSatiri(kutu, "Tam ekran izni kapalı. Ekran kilitliyken büyük uyarı açılmaz.",
+            izinSatiri(kutu, "Kilit ekranında uyarı izni kapalı. Açın ›",
                     new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, paket));
         }
         if (!getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName())) {
-            izinSatiri(kutu, "Telefon bu uygulamayı uyutabilir. Pil kısıtlamasını kaldırın.",
+            izinSatiri(kutu, "Pil kısıtlamasını kaldırın ›",
                     new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, paket));
         }
     }
 
     private void izinSatiri(LinearLayout kutu, String yazi, Intent ayar) {
-        View satir = getLayoutInflater().inflate(R.layout.izin_satiri, kutu, false);
-        ((TextView) satir.findViewById(R.id.izin_yazi)).setText(yazi);
-        satir.findViewById(R.id.izin_duzelt).setOnClickListener(v -> {
+        TextView satir = (TextView) getLayoutInflater().inflate(R.layout.izin_satiri, kutu, false);
+        satir.setText(yazi);
+        satir.setOnClickListener(v -> {
             try {
                 startActivity(ayar);
             } catch (ActivityNotFoundException e) {
@@ -293,6 +331,11 @@ public class AnaEkran extends Activity {
     }
 
     private void kenarBosluklari(View kok) {
+        // Tablette yazılar kenarlara dağılmasın diye içerik ortada tutulur.
+        int bos = Math.max(0, dp(getResources().getConfiguration().screenWidthDp - EN_GENIS) / 2);
+        View icerik = findViewById(R.id.icerik);
+        icerik.setPadding(icerik.getPaddingLeft() + bos, icerik.getPaddingTop(),
+                icerik.getPaddingRight() + bos, icerik.getPaddingBottom());
         kok.setOnApplyWindowInsetsListener((v, in) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets i = in.getInsets(

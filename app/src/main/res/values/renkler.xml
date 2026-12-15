@@ -1,13 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="zemin">#F4F6F8</color>
-    <color name="kart">#FFFFFF</color>
-    <color name="yazi">#17212B</color>
-    <color name="yazi_soluk">#54626F</color>
+    <color name="zemin">#FFFFFF</color>
+    <color name="yazi">#141414</color>
+    <color name="yazi_soluk">#6A6A6A</color>
+    <color name="silik">#C2C2C2</color>
     <color name="vurgu">#0B6E63</color>
-    <color name="vurgu_ustu">#FFFFFF</color>
-    <color name="dolu">#D3ECE7</color>
-    <color name="cizgi">#D5DCE2</color>
-    <color name="dikkat">#FFE9C7</color>
-    <color name="dikkat_yazi">#4A3200</color>
+    <color name="dikkat">#B3261E</color>
 </resources>

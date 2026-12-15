@@ -7,8 +7,6 @@ import java.time.LocalDateTime;
 public final class Program {
     public static final int GUN = 5;
     public static final int SAAT = 7;
-    public static final int EN_AZ_ONCE = 1;
-    public static final int EN_COK_ONCE = 15;
 
     /** Zil saatleri (gece yarısından itibaren dakika). 1. ders öğretmen zili, diğerleri giriş zili. */
     static final int[] VARSAYILAN_ZIL = {
