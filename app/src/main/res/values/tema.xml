@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema.Temel" parent="@android:style/Theme.Material.Light.NoActionBar" />
+
+    <style name="Tema" parent="Tema.Temel">
+        <item name="android:colorAccent">@color/vurgu</item>
+        <item name="android:colorPrimary">@color/vurgu</item>
+        <item name="android:windowBackground">@color/zemin</item>
+        <item name="android:statusBarColor">@color/zemin</item>
+        <item name="android:navigationBarColor">@color/kart</item>
+        <item name="android:windowLightStatusBar">@bool/acik_tema</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27" xmlns:tools="http://schemas.android.com/tools">@bool/acik_tema</item>
+    </style>
+
+    <style name="Tema.Uyari">
+        <item name="android:windowBackground">@color/uyari_zemin</item>
+        <item name="android:statusBarColor">@color/uyari_zemin</item>
+        <item name="android:navigationBarColor">@color/uyari_zemin</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <color name="uyari_zemin">#07483F</color>
+    <bool name="acik_tema">true</bool>
+</resources>

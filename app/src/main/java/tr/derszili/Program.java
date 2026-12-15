@@ -1,0 +1,84 @@
+package tr.derszili;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+/** Haftalık ders programı ve sıradaki uyarının hesabı. Android'e bağlı değildir, tek başına sınanabilir. */
+public final class Program {
+    public static final int GUN = 5;
+    public static final int SAAT = 7;
+    public static final int EN_AZ_ONCE = 1;
+    public static final int EN_COK_ONCE = 15;
+
+    /** Zil saatleri (gece yarısından itibaren dakika). 1. ders öğretmen zili, diğerleri giriş zili. */
+    static final int[] VARSAYILAN_ZIL = {
+            7 * 60 + 58, 8 * 60 + 38, 9 * 60 + 24, 10 * 60 + 4, 10 * 60 + 43, 11 * 60 + 23, 12 * 60 + 3
+    };
+
+    static final String[][] VARSAYILAN_DERS = {
+            {"", "", "", "", "", "", ""},
+            {"5A MAT", "8B MBU", "8A MBU", "5B MAT", "", "8A MAT", "8A MAT"},
+            {"8B MAT", "8A MAT", "5B MAT", "5B MAT", "", "8B MBU", "5A REH"},
+            {"8B MAT", "8B MAT", "", "5B MAT", "5B MAT", "5A MAT", "5A MAT"},
+            {"8B MAT", "8B MAT", "5A MAT", "5A MAT", "8A MAT", "8A MAT", "8A MBU"},
+    };
+
+    public final int[] zil = VARSAYILAN_ZIL.clone();
+    public final String[][] ders = new String[GUN][SAAT];
+    public int dakikaOnce = 1;
+
+    /** Uyarıların yeniden başlayacağı gün; null ise susturulmamış, LocalDate.MAX ise açılana kadar kapalı. */
+    public LocalDate suskunBitis = null;
+
+    public Program() {
+        for (int g = 0; g < GUN; g++) {
+            for (int s = 0; s < SAAT; s++) ders[g][s] = VARSAYILAN_DERS[g][s];
+        }
+    }
+
+    public static final class Uyari {
+        public final LocalDateTime uyariZamani;
+        public final LocalDateTime dersZamani;
+        public final int dersNo;
+        public final String ad;
+
+        Uyari(LocalDateTime uyariZamani, LocalDateTime dersZamani, int dersNo, String ad) {
+            this.uyariZamani = uyariZamani;
+            this.dersZamani = dersZamani;
+            this.dersNo = dersNo;
+            this.ad = ad;
+        }
+    }
+
+    public boolean suskunMu(LocalDate bugun) {
+        return suskunBitis != null && bugun.isBefore(suskunBitis);
+    }
+
+    /** Verilen andan sonraki ilk uyarı. Ders yoksa ya da süresiz susturulduysa null. */
+    public Uyari siradaki(LocalDateTime simdi) {
+        LocalDate ilk = simdi.toLocalDate();
+        if (suskunMu(ilk)) {
+            if (suskunBitis.equals(LocalDate.MAX)) return null;
+            ilk = suskunBitis;
+        }
+        // 8 gün: bugünün geçmiş dersleri bir hafta sonra aynı güne denk gelebilir.
+        for (int i = 0; i < 8; i++) {
+            LocalDate gun = ilk.plusDays(i);
+            int g = gun.getDayOfWeek().getValue() - 1;
+            if (g >= GUN) continue;
+            Uyari enYakin = null;
+            for (int s = 0; s < SAAT; s++) {
+                String ad = ders[g][s] == null ? "" : ders[g][s].trim();
+                if (ad.isEmpty()) continue;
+                LocalDateTime baslangic = gun.atStartOfDay().plusMinutes(zil[s]);
+                LocalDateTime uyari = baslangic.minusMinutes(dakikaOnce);
+                if (!uyari.isAfter(simdi)) continue;
+                if (enYakin == null || uyari.isBefore(enYakin.uyariZamani)) {
+                    enYakin = new Uyari(uyari, baslangic, s + 1, ad);
+                }
+            }
+            if (enYakin != null) return enYakin;
+        }
+        return null;
+    }
+}
