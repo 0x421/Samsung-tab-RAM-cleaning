@@ -14,6 +14,7 @@ final class Zamanlayici {
     static final String EK_AD = "ad";
     static final String EK_NO = "no";
     static final String EK_BASLANGIC = "baslangic";
+    static final String EK_UYARI = "uyari";
 
     private static final int ISTEK_DERS = 1;
     private static final int ISTEK_DENEME = 2;
@@ -25,17 +26,17 @@ final class Zamanlayici {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         Program.Uyari u = Kayit.oku(c).siradaki(LocalDateTime.now());
         if (u == null) {
-            am.cancel(uyariIntent(c, ISTEK_DERS, "", 0, 0));
+            am.cancel(uyariIntent(c, ISTEK_DERS, "", 0, 0, 0));
             return;
         }
-        long baslangic = milis(u.dersZamani);
-        alarmKur(c, am, milis(u.uyariZamani), uyariIntent(c, ISTEK_DERS, u.ad, u.dersNo, baslangic));
+        long an = milis(u.uyariZamani);
+        alarmKur(c, am, an, uyariIntent(c, ISTEK_DERS, u.ad, u.dersNo, milis(u.dersZamani), an));
     }
 
     static void denemeKur(Context c, int saniye) {
         long an = System.currentTimeMillis() + saniye * 1000L;
         alarmKur(c, c.getSystemService(AlarmManager.class), an,
-                uyariIntent(c, ISTEK_DENEME, "Deneme", 0, an + 60_000L));
+                uyariIntent(c, ISTEK_DENEME, "Deneme", 0, an + 60_000L, an));
     }
 
     static boolean tamZamanliMi(Context c) {
@@ -54,11 +55,13 @@ final class Zamanlayici {
         }
     }
 
-    private static PendingIntent uyariIntent(Context c, int istek, String ad, int no, long baslangic) {
+    private static PendingIntent uyariIntent(Context c, int istek, String ad, int no, long baslangic,
+                                             long an) {
         Intent i = new Intent(c, UyariAlici.class)
                 .putExtra(EK_AD, ad)
                 .putExtra(EK_NO, no)
-                .putExtra(EK_BASLANGIC, baslangic);
+                .putExtra(EK_BASLANGIC, baslangic)
+                .putExtra(EK_UYARI, an);
         return PendingIntent.getBroadcast(c, istek, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }

@@ -10,11 +10,12 @@ public class UyariAlici extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent i) {
-        long baslangic = i.getLongExtra(Zamanlayici.EK_BASLANGIC, 0);
+        long an = i.getLongExtra(Zamanlayici.EK_UYARI, 0);
         // Çok geç kalmış bir uyarı artık işe yaramaz, gösterilmez.
-        if (System.currentTimeMillis() < baslangic + GECIKME_SINIRI) {
+        if (System.currentTimeMillis() < an + GECIKME_SINIRI) {
             Bildirim.goster(c, i.getStringExtra(Zamanlayici.EK_AD),
-                    i.getIntExtra(Zamanlayici.EK_NO, 0), baslangic);
+                    i.getIntExtra(Zamanlayici.EK_NO, 0),
+                    i.getLongExtra(Zamanlayici.EK_BASLANGIC, 0));
         }
         Zamanlayici.kur(c);
     }

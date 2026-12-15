@@ -16,6 +16,7 @@ import android.provider.Settings;
 import android.text.InputType;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -37,7 +38,7 @@ public class AnaEkran extends Activity {
     private static final String[] GUN_KISA = {"Pzt", "Sal", "Çar", "Per", "Cum"};
     private static final String[] GUN_UZUN = {"Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"};
 
-    private static final int[] ONCE_SECENEK = {1, 2, 3, 5, 10, 15};
+    private static final int[] DAKIKA_SECENEK = {0, 1, 2, 3, 5, 10, 15};
     private static final int EN_GENIS = 560;
 
     private Program program;
@@ -49,13 +50,16 @@ public class AnaEkran extends Activity {
         kenarBosluklari(findViewById(R.id.kok));
         Bildirim.kanallariKur(this);
 
-        findViewById(R.id.dakika).setOnClickListener(v -> dakikaSec());
+        findViewById(R.id.once).setOnClickListener(v -> dakikaSec(false));
+        findViewById(R.id.sonra).setOnClickListener(v -> dakikaSec(true));
         findViewById(R.id.sustur).setOnClickListener(v -> susturTiklandi());
         findViewById(R.id.ses).setOnClickListener(v -> {
-            boolean acik = !Kayit.sesAcik(this);
-            Kayit.sesYaz(this, acik);
-            altSatiriCiz();
-            bilgi(acik ? "Bildirim sesi ve titreşim" : "Yalnızca titreşim");
+            Kayit.sesYaz(this, !Kayit.sesAcik(this));
+            altCubuguCiz();
+        });
+        findViewById(R.id.titresim).setOnClickListener(v -> {
+            Kayit.titresimYaz(this, !Kayit.titresimAcik(this));
+            altCubuguCiz();
         });
         findViewById(R.id.dene).setOnClickListener(v -> {
             Zamanlayici.denemeKur(this, 10);
@@ -92,16 +96,30 @@ public class AnaEkran extends Activity {
         siradakiniCiz();
         izinUyarilariniCiz();
         tabloyuCiz();
-        altSatiriCiz();
+        altCubuguCiz();
     }
 
-    private void altSatiriCiz() {
-        boolean suskun = program.suskunMu(LocalDate.now());
-        ((TextView) findViewById(R.id.dakika)).setText(program.dakikaOnce + " dk önce");
-        ((TextView) findViewById(R.id.ses)).setText(Kayit.sesAcik(this) ? "Sesli" : "Titreşim");
-        TextView sustur = findViewById(R.id.sustur);
-        sustur.setText(suskun ? "Aç" : "Sustur");
-        sustur.setTextColor(getColor(suskun ? R.color.vurgu : R.color.yazi_soluk));
+    private void altCubuguCiz() {
+        int once = program.dakikaOnce;
+        int sonra = program.dakikaSonra;
+        secenekCiz(R.id.once, once > 0 ? once + " dk önce" : "Önce", once > 0);
+        secenekCiz(R.id.sonra, sonra > 0 ? sonra + " dk sonra" : "Sonra", sonra > 0);
+        secenekCiz(R.id.sustur, "Sustur", program.suskunMu(LocalDate.now()));
+        secenekCiz(R.id.ses, "Ses", Kayit.sesAcik(this));
+        secenekCiz(R.id.titresim, "Titreşim", Kayit.titresimAcik(this));
+    }
+
+    /** Açık olan seçeneğin yanına tik koyar. */
+    private void secenekCiz(int id, String yazi, boolean acik) {
+        TextView t = findViewById(id);
+        SpannableString y = new SpannableString(acik ? yazi + "\u00A0✓" : yazi);
+        if (acik) {
+            y.setSpan(new ForegroundColorSpan(getColor(R.color.vurgu)), yazi.length(), y.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        t.setText(y);
+        t.setTextColor(getColor(acik ? R.color.yazi : R.color.yazi_soluk));
+        t.setContentDescription(yazi + (acik ? ", açık" : ", kapalı"));
     }
 
     private void bilgi(String yazi) {
@@ -113,7 +131,7 @@ public class AnaEkran extends Activity {
     private void siradakiniCiz() {
         LocalDateTime simdi = LocalDateTime.now();
         boolean suskun = program.suskunMu(simdi.toLocalDate());
-        Program.Uyari u = program.siradaki(simdi);
+        Program.Uyari u = program.siradakiDers(simdi);
         TextView etiket = findViewById(R.id.siradaki_etiket);
         TextView zaman = findViewById(R.id.siradaki_zaman);
         TextView ders = findViewById(R.id.siradaki_ders);
@@ -125,7 +143,8 @@ public class AnaEkran extends Activity {
             return;
         }
         String gun = gunAdi(u.dersZamani.toLocalDate(), simdi.toLocalDate());
-        etiket.setText(suskun ? "Susturuldu · " + gun : gun);
+        boolean kapali = program.dakikaOnce == 0 && program.dakikaSonra == 0;
+        etiket.setText(suskun ? "Susturuldu · " + gun : kapali ? "Uyarı kapalı · " + gun : gun);
         zaman.setText(saat(u.dersZamani));
         ders.setText(u.ad + " · " + u.dersNo + ". ders");
     }
@@ -272,17 +291,20 @@ public class AnaEkran extends Activity {
         return String.format(Locale.ROOT, "%02d:%02d", dk / 60, dk % 60);
     }
 
-    private void dakikaSec() {
-        String[] yazilar = new String[ONCE_SECENEK.length];
+    private void dakikaSec(boolean sonra) {
+        String ek = sonra ? " dakika sonra" : " dakika önce";
+        int simdiki = sonra ? program.dakikaSonra : program.dakikaOnce;
+        String[] yazilar = new String[DAKIKA_SECENEK.length];
         int secili = -1;
-        for (int i = 0; i < ONCE_SECENEK.length; i++) {
-            yazilar[i] = ONCE_SECENEK[i] + " dakika önce";
-            if (ONCE_SECENEK[i] == program.dakikaOnce) secili = i;
+        for (int i = 0; i < DAKIKA_SECENEK.length; i++) {
+            yazilar[i] = DAKIKA_SECENEK[i] == 0 ? "Kapalı" : DAKIKA_SECENEK[i] + ek;
+            if (DAKIKA_SECENEK[i] == simdiki) secili = i;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Zilden ne kadar önce?")
+                .setTitle(sonra ? "Zilden ne kadar sonra?" : "Zilden ne kadar önce?")
                 .setSingleChoiceItems(yazilar, secili, (d, hangi) -> {
-                    program.dakikaOnce = ONCE_SECENEK[hangi];
+                    if (sonra) program.dakikaSonra = DAKIKA_SECENEK[hangi];
+                    else program.dakikaOnce = DAKIKA_SECENEK[hangi];
                     kaydet();
                     d.dismiss();
                 })

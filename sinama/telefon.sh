@@ -31,9 +31,12 @@ Y=$(yazilar); echo "$Y"; bak "sıradaki ders 12:03 8A MAT" '[[ "$Y" == *"| 12:03
 ust() { echo "$Y" | grep "| $1" | head -1 | sed -E 's/^\[[0-9]+,([0-9]+)\].*/\1/'; }
 bak "tabloda saat ile ders aynı hizada" '[ -n "$(ust "07:58")" ] && [ "$(ust "07:58")" = "$(ust "5A&#10;MAT | Salı 1")" ]'
 dokun "Sustur"; dokun "Yalnızca bugün"; S=$(siradaki); echo "$S"; bak "bugün susturuldu" '[[ "$S" == *"2026-12-16 07:57:00"* ]]'
-dokun "Aç"; S=$(siradaki); bak "yeniden açıldı" '[[ "$S" == *"2026-12-15 12:02:00"* ]]'
-dokun "1 dk önce"; dokun "5 dakika önce"; S=$(siradaki); bak "5 dakika önce" '[[ "$S" == *"2026-12-15 11:58:00"* ]]'
-dokun "5 dk önce"; dokun "1 dakika önce"; S=$(siradaki); bak "1 dakikaya dönüş" '[[ "$S" == *"2026-12-15 12:02:00"* ]]'
+dokun 'Sustur[^"]*'; S=$(siradaki); bak "yeniden açıldı" '[[ "$S" == *"2026-12-15 12:02:00"* ]]'
+bak "açık olanlarda tik var" '[[ "$Y" == *"1 dk önce"*"✓"*"Önce, açık"* || "$Y" == *"1 dk önce, açık"* ]] && [[ "$Y" == *"Sonra, kapalı"* && "$Y" == *"Titreşim, açık"* ]]'
+dokun '1 dk önce[^"]*'; dokun "5 dakika önce"; S=$(siradaki); bak "5 dakika önce" '[[ "$S" == *"2026-12-15 11:58:00"* ]]'
+dokun '5 dk önce[^"]*'; dokun "1 dakika önce"; S=$(siradaki); bak "1 dakikaya dönüş" '[[ "$S" == *"2026-12-15 12:02:00"* ]]'
+
+dokun "Sonra"; dokun "2 dakika sonra"; Y=$(yazilar); echo "$Y" | tail -7; bak "2 dk sonra seçildi" '[[ "$Y" == *"2 dk sonra, açık"* ]]'
 
 echo "== Salı 12:01:20, sıradaki 12:02 olmalı"
 saat_kur 121512012026.20
@@ -58,6 +61,15 @@ echo "== Tamam'a bas"
 dokun "Tamam"
 N=$(sh_ dumpsys notification --noredact | grep -cE "NotificationRecord.*pkg=$P"); bak "bildirim kapandı" '[ "$N" -eq 0 ]'
 echo "-- titreşim geçmişi"; sh_ dumpsys vibrator_manager | grep "$P" | tail -4
+S=$(siradaki); echo "$S"; bak "sıradaki uyarı zilden 2 dk sonra" '[[ "$S" == *"2026-12-15 12:05:00"* ]]'
+echo "== Zilden sonraki uyarı"
+saat_kur 121512042026.40
+adb shell input keyevent 223; while [ "$(sh_ date +%H%M%S)" -lt 120503 ]; do sleep 1; done
+Y=$(yazilar); echo "$Y"; bak "zil sonrası uyarı doğru" '[[ "$Y" == *"2 dakika önce başladı"* && "$Y" == *"8A MAT"* ]]'
+N=$(sh_ dumpsys notification --noredact | grep -cE "NotificationRecord.*pkg=$P"); bak "zil sonrası bildirim var" '[ "$N" -ge 1 ]'
+sleep 4; T=$(sh_ dumpsys vibrator_manager | grep -iE "mCurrentVibration|CurrentVibration *[=:]" | head -3); echo "$T"; bak "titreşim kısa sürdü ve bitti" '[[ "$T" != *"$P"* ]]'
+sh_ dumpsys vibrator_manager | grep -E "$P" | grep -iE "duration|FINISHED" | tail -3
+dokun "Tamam"
 S=$(siradaki); echo "$S"; bak "sıradaki Çarşamba 07:57" '[[ "$S" == *"2026-12-16 07:57:00"* ]]'
 
 echo "== Telefon kullanılırken (ekran açık) deneme uyarısı"

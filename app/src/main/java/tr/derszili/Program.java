@@ -23,7 +23,9 @@ public final class Program {
 
     public final int[] zil = VARSAYILAN_ZIL.clone();
     public final String[][] ders = new String[GUN][SAAT];
+    /** Zilden kaç dakika önce / sonra uyarılacak; 0 kapalı. */
     public int dakikaOnce = 1;
+    public int dakikaSonra = 0;
 
     /** Uyarıların yeniden başlayacağı gün; null ise susturulmamış, LocalDate.MAX ise açılana kadar kapalı. */
     public LocalDate suskunBitis = null;
@@ -52,16 +54,30 @@ public final class Program {
         return suskunBitis != null && bugun.isBefore(suskunBitis);
     }
 
-    /** Verilen andan sonraki ilk uyarı. Ders yoksa ya da süresiz susturulduysa null. */
+    /** Verilen andan sonraki ilk uyarı (zilden önceki ya da sonraki). Yoksa null. */
     public Uyari siradaki(LocalDateTime simdi) {
-        LocalDate ilk = simdi.toLocalDate();
-        if (suskunMu(ilk)) {
+        Uyari once = dakikaOnce > 0 ? ilk(simdi, -dakikaOnce) : null;
+        Uyari sonra = dakikaSonra > 0 ? ilk(simdi, dakikaSonra) : null;
+        if (once == null) return sonra;
+        if (sonra == null) return once;
+        return sonra.uyariZamani.isBefore(once.uyariZamani) ? sonra : once;
+    }
+
+    /** Uyarı ayarlarından bağımsız olarak zili henüz çalmamış ilk ders. */
+    public Uyari siradakiDers(LocalDateTime simdi) {
+        return ilk(simdi, 0);
+    }
+
+    /** Zile göre "kayma" dakika ötedeki anı simdi'den sonra olan ilk ders. */
+    private Uyari ilk(LocalDateTime simdi, int kayma) {
+        LocalDate ilkGun = simdi.toLocalDate();
+        if (suskunMu(ilkGun)) {
             if (suskunBitis.equals(LocalDate.MAX)) return null;
-            ilk = suskunBitis;
+            ilkGun = suskunBitis;
         }
         // 8 gün: bugünün geçmiş dersleri bir hafta sonra aynı güne denk gelebilir.
         for (int i = 0; i < 8; i++) {
-            LocalDate gun = ilk.plusDays(i);
+            LocalDate gun = ilkGun.plusDays(i);
             int g = gun.getDayOfWeek().getValue() - 1;
             if (g >= GUN) continue;
             Uyari enYakin = null;
@@ -69,10 +85,10 @@ public final class Program {
                 String ad = ders[g][s] == null ? "" : ders[g][s].trim();
                 if (ad.isEmpty()) continue;
                 LocalDateTime baslangic = gun.atStartOfDay().plusMinutes(zil[s]);
-                LocalDateTime uyari = baslangic.minusMinutes(dakikaOnce);
-                if (!uyari.isAfter(simdi)) continue;
-                if (enYakin == null || uyari.isBefore(enYakin.uyariZamani)) {
-                    enYakin = new Uyari(uyari, baslangic, s + 1, ad);
+                LocalDateTime an = baslangic.plusMinutes(kayma);
+                if (!an.isAfter(simdi)) continue;
+                if (enYakin == null || an.isBefore(enYakin.uyariZamani)) {
+                    enYakin = new Uyari(an, baslangic, s + 1, ad);
                 }
             }
             if (enYakin != null) return enYakin;

@@ -15,12 +15,12 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-/** Uyarı bildirimi, tam ekran uyarı ve uzun titreşim. */
+/** Uyarı bildirimi, tam ekran uyarı ve titreşim. */
 final class Bildirim {
     static final int NO = 100;
     private static final String KANAL_SESLI = "ders_sesli";
     private static final String KANAL_SESSIZ = "ders_sessiz";
-    private static final int TITRESIM_SAYISI = 15;
+    private static final int TITRESIM_SAYISI = 3;
 
     private Bildirim() {}
 
@@ -43,7 +43,7 @@ final class Bildirim {
 
     static void goster(Context c, String ad, int no, long baslangic) {
         kanallariKur(c);
-        titret(c);
+        if (Kayit.titresimAcik(c)) titret(c);
 
         Intent ekran = new Intent(c, UyariEkrani.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -58,7 +58,7 @@ final class Bildirim {
         Notification n = new Notification.Builder(c, Kayit.sesAcik(c) ? KANAL_SESLI : KANAL_SESSIZ)
                 .setSmallIcon(R.drawable.ic_zil)
                 .setColor(c.getColor(R.color.vurgu))
-                .setContentTitle(baslik(ad, baslangic, simdi))
+                .setContentTitle(ad + " · " + sure(baslangic, simdi))
                 .setContentText(ayrinti(no, baslangic))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -66,7 +66,7 @@ final class Bildirim {
                 .setContentIntent(tamEkran)
                 .setDeleteIntent(kapat)
                 .setAutoCancel(true)
-                .setTimeoutAfter(Math.max(60_000L, baslangic - simdi + 5 * 60_000L))
+                .setTimeoutAfter(Math.max(0, baslangic - simdi) + 5 * 60_000L)
                 .addAction(new Notification.Action.Builder(null, "Tamam", kapat).build())
                 .build();
         c.getSystemService(NotificationManager.class).notify(NO, n);
@@ -77,9 +77,11 @@ final class Bildirim {
         c.getSystemService(NotificationManager.class).cancel(NO);
     }
 
-    static String baslik(String ad, long baslangic, long simdi) {
+    static String sure(long baslangic, long simdi) {
         long dk = Math.round((baslangic - simdi) / 60_000.0);
-        return dk >= 1 ? ad + " · " + dk + " dakika sonra" : ad + " · ders başlıyor";
+        if (dk > 0) return dk + " dakika sonra";
+        if (dk < 0) return -dk + " dakika önce başladı";
+        return "Ders başlıyor";
     }
 
     static String ayrinti(int no, long baslangic) {

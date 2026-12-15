@@ -12,7 +12,7 @@ import android.widget.TextView;
 
 /** Kilit ekranının üstünde açılan büyük uyarı. */
 public class UyariEkrani extends Activity {
-    private static final long EKRAN_ACIK = 20_000L;
+    private static final long EKRAN_ACIK = 5_000L;
     private static final long KENDI_KAPAN = 2 * 60_000L;
     private final Handler isci = new Handler(Looper.getMainLooper());
 
@@ -41,9 +41,8 @@ public class UyariEkrani extends Activity {
     private void doldur(Intent i) {
         long baslangic = i.getLongExtra(Zamanlayici.EK_BASLANGIC, 0);
         long simdi = System.currentTimeMillis();
-        long dk = Math.round((baslangic - simdi) / 60_000.0);
         ((TextView) findViewById(R.id.ad)).setText(i.getStringExtra(Zamanlayici.EK_AD));
-        ((TextView) findViewById(R.id.sure)).setText(dk >= 1 ? dk + " dakika sonra" : "Ders başlıyor");
+        ((TextView) findViewById(R.id.sure)).setText(Bildirim.sure(baslangic, simdi));
         ((TextView) findViewById(R.id.ayrinti))
                 .setText(Bildirim.ayrinti(i.getIntExtra(Zamanlayici.EK_NO, 0), baslangic));
 
@@ -51,7 +50,7 @@ public class UyariEkrani extends Activity {
         // Ekran kapanınca titreşim de kesildiği için titreşim süresince ekran açık tutulur.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         isci.postDelayed(() -> getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON), EKRAN_ACIK);
-        isci.postDelayed(this::finish, Math.max(EKRAN_ACIK, baslangic - simdi + KENDI_KAPAN));
+        isci.postDelayed(this::finish, Math.max(0, baslangic - simdi) + KENDI_KAPAN);
     }
 
     /** Ses tuşuna basmak da titreşimi susturur. */

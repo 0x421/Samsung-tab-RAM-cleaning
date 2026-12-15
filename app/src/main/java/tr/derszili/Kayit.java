@@ -25,6 +25,7 @@ final class Kayit {
             }
         }
         p.dakikaOnce = a.getInt("dakika_once", p.dakikaOnce);
+        p.dakikaSonra = a.getInt("dakika_sonra", p.dakikaSonra);
         long bitis = a.getLong("suskun_bitis", Long.MIN_VALUE);
         if (bitis == Long.MAX_VALUE) p.suskunBitis = LocalDate.MAX;
         else if (bitis != Long.MIN_VALUE) p.suskunBitis = LocalDate.ofEpochDay(bitis);
@@ -38,6 +39,7 @@ final class Kayit {
             for (int g = 0; g < Program.GUN; g++) e.putString("ders_" + g + "_" + s, p.ders[g][s]);
         }
         e.putInt("dakika_once", p.dakikaOnce);
+        e.putInt("dakika_sonra", p.dakikaSonra);
         if (p.suskunBitis == null) e.remove("suskun_bitis");
         else if (p.suskunBitis.equals(LocalDate.MAX)) e.putLong("suskun_bitis", Long.MAX_VALUE);
         else e.putLong("suskun_bitis", p.suskunBitis.toEpochDay());
@@ -50,6 +52,14 @@ final class Kayit {
 
     static void sesYaz(Context c, boolean acik) {
         ayar(c).edit().putBoolean("ses", acik).apply();
+    }
+
+    static boolean titresimAcik(Context c) {
+        return ayar(c).getBoolean("titresim", true);
+    }
+
+    static void titresimYaz(Context c, boolean acik) {
+        ayar(c).edit().putBoolean("titresim", acik).apply();
     }
 
     static boolean izinSoruldu(Context c) {
