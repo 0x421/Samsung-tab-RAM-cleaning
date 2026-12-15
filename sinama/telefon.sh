@@ -28,6 +28,8 @@ adb shell wm size 1080x2340; adb shell wm density 480
 saat_kur 121511402026.00
 adb shell am force-stop $P; adb shell am start -W -n $P/.AnaEkran >/dev/null; sleep 4
 Y=$(yazilar); echo "$Y"; bak "sıradaki ders 12:03 8A MAT" '[[ "$Y" == *"| 12:03 |"* && "$Y" == *"8A MAT · 7. ders"* ]]'
+ust() { echo "$Y" | grep "| $1" | head -1 | sed -E 's/^\[[0-9]+,([0-9]+)\].*/\1/'; }
+bak "tabloda saat ile ders aynı hizada" '[ -n "$(ust "07:58")" ] && [ "$(ust "07:58")" = "$(ust "5A&#10;MAT | Salı 1")" ]'
 dokun "Sustur"; dokun "Yalnızca bugün"; S=$(siradaki); echo "$S"; bak "bugün susturuldu" '[[ "$S" == *"2026-12-16 07:57:00"* ]]'
 dokun "Aç"; S=$(siradaki); bak "yeniden açıldı" '[[ "$S" == *"2026-12-15 12:02:00"* ]]'
 dokun "1 dk önce"; dokun "5 dakika önce"; S=$(siradaki); bak "5 dakika önce" '[[ "$S" == *"2026-12-15 11:58:00"* ]]'
@@ -49,6 +51,7 @@ U=$(sh_ dumpsys power | grep -m1 "mWakefulness="); echo "$U"; bak "ekran kendili
 A=$(sh_ dumpsys activity activities | grep -m2 ResumedActivity); echo "$A"; bak "tam ekran uyarı açık" '[[ "$A" == *UyariEkrani* ]]'
 T=$(sh_ dumpsys vibrator_manager | grep "$P" | tail -4); echo "$T"; bak "sessizde titreşim başladı" '[[ "$T" == *"$P"* ]]'
 echo "-- uyarı ekranı"; Y=$(yazilar); echo "$Y"; bak "doğru ders yazıyor" '[[ "$Y" == *"8A MAT"* && "$Y" == *"7. ders"* && "$Y" == *"12:03"* ]]'
+bak "uyarı ekranında kenar boşluğu var" '! echo "$Y" | grep -qE "^\[0,"'
 N=$(sh_ dumpsys notification --noredact | grep -cE "NotificationRecord.*pkg=$P"); bak "bildirim var" '[ "$N" -ge 1 ]'
 
 echo "== Tamam'a bas"

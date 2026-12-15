@@ -190,6 +190,7 @@ public class AnaEkran extends Activity {
         for (int s = 0; s < Program.SAAT; s++) {
             final int sira = s;
             LinearLayout satir = new LinearLayout(this);
+            satir.setBaselineAligned(false);
             TextView zil = hucre(dakikaYazi(program.zil[s]), R.color.yazi_soluk, v -> zilSec(sira));
             zil.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             zil.setContentDescription((s + 1) + ". ders zili " + dakikaYazi(program.zil[s]) + ", değiştir");
